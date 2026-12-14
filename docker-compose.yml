@@ -6,10 +6,35 @@ services:
       - MARIADB_DATABASE=${DB_DATABASE}
       - MARIADB_USER=${DB_USER}
       - MARIADB_PASSWORD=${DB_PASSWORD}
-    ports:
-      - "3306:3306"
     volumes:
       - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  ticket-logger-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ticket-logger-app
+    env_file: .env
+    environment:
+      DB_URL: ${DB_URL}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_DRIVER: ${DB_DRIVER}
+      APP_UPLOAD_PATH: ${APP_UPLOAD_PATH}
+      APP_PORT: ${APP_PORT}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    volumes:
+      - app_uploads:/app/uploads
 
 volumes:
   db_data:
+  app_uploads:
